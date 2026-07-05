@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ПРОКАТ — аренда авто</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{
+    --asphalt: #16181c;
+    --asphalt-2: #1e2126;
+    --card: #24272e;
+    --line: #33373f;
+    --amber: #ff7a30;
+    --amber-dim: #7a3d1c;
+    --text: #edeef0;
+    --text-dim: #8b93a1;
+    --green: #4caf7d;
+    --radius: 14px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    background:var(--asphalt);
+    color:var(--text);
+    font-family:var(--font);
+    overflow-x:hidden;
+  }
+  #app{max-width:480px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column;}
+
+  /* HEADER */
+  header{
+    padding:18px 16px 14px;
+    background:var(--asphalt);
+    position:sticky; top:0; z-index:20;
+    border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex; align-items:baseline; gap:8px;}
+  .brand-mark{
+    font-weight:800; font-size:20px; letter-spacing:0.5px;
+    background:var(--amber); color:#1a1200; padding:2px 8px; border-radius:6px;
+  }
+  .brand-sub{color:var(--text-dim); font-size:13px;}
+
+  /* TABS */
+  .tabs{display:flex; gap:6px; margin-top:14px; background:var(--asphalt-2); padding:4px; border-radius:12px;}
+  .tab{
+    flex:1; text-align:center; padding:9px 6px; border-radius:9px;
+    font-size:13.5px; font-weight:600; color:var(--text-dim); cursor:pointer;
+    transition:all .15s ease; user-select:none;
+  }
+  .tab.active{background:var(--amber); color:#1a1200;}
+
+  /* CONTENT */
+  main{flex:1; padding:14px 16px 100px;}
+  .section-label{
+    font-size:11px; text-transform:uppercase; letter-spacing:1.2px; color:var(--text-dim);
+    margin:6px 2px 10px; display:flex; justify-content:space-between; align-items:center;
+  }
+  .count-pill{background:var(--asphalt-2); color:var(--text-dim); padding:2px 8px; border-radius:20px; font-size:11px;}
+
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:14px; margin-bottom:12px; position:relative; overflow:hidden;
+  }
+  .card::before{
+    content:''; position:absolute; left:0; top:0; bottom:0; width:4px;
+  }
+  .card.offer::before{background:var(--amber);}
+  .card.request::before{background:var(--green);}
+
+  .card-top{display:flex; justify-content:space-between; align-items:flex-start; gap:10px;}
+  .car-title{font-size:16px; font-weight:700; margin:0 0 3px;}
+  .car-meta{font-size:12.5px; color:var(--text-dim); display:flex; gap:8px; flex-wrap:wrap;}
+  .plate{
+    font-family:'Courier New', monospace; font-weight:800; font-size:13px;
+    background:var(--asphalt); border:1.5px solid var(--amber); color:var(--amber);
+    padding:5px 9px; border-radius:6px; white-space:nowrap; letter-spacing:1px;
+  }
+  .card.request .plate{border-color:var(--green); color:var(--green);}
+
+  .card-conditions{
+    margin-top:10px; padding-top:10px; border-top:1px dashed var(--line);
+    font-size:13.5px; line-height:1.45; color:var(--text);
+  }
+  .card-footer{
+    margin-top:12px; display:flex; justify-content:space-between; align-items:center;
+  }
+  .contact-tag{font-size:12px; color:var(--text-dim);}
+  .contact-btn{
+    background:var(--asphalt-2); color:var(--text); border:1px solid var(--line);
+    padding:7px 13px; border-radius:9px; font-size:12.5px; font-weight:600; cursor:pointer;
+  }
+  .contact-btn:active{background:var(--line);}
+
+  .empty{
+    text-align:center; padding:50px 20px; color:var(--text-dim);
+  }
+  .empty-emoji{font-size:38px; margin-bottom:10px;}
+  .empty-title{font-size:15px; font-weight:600; color:var(--text); margin-bottom:4px;}
+  .empty-sub{font-size:13px;}
+
+  /* FAB */
+  .fab{
+    position:fixed; left:50%; transform:translateX(-50%); bottom:22px;
+    max-width:480px; width:calc(100% - 32px); z-index:30;
+  }
+  .fab-btn{
+    width:100%; background:var(--amber); color:#1a1200; border:none;
+    padding:15px; border-radius:14px; font-size:15px; font-weight:700;
+    box-shadow:0 6px 20px rgba(255,122,48,0.35); cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .fab-btn:active{transform:scale(0.98);}
+
+  /* MODAL */
+  .overlay{
+    position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:50;
+    display:none; align-items:flex-end; justify-content:center;
+  }
+  .overlay.open{display:flex;}
+  .sheet{
+    background:var(--asphalt-2); width:100%; max-width:480px; border-radius:20px 20px 0 0;
+    padding:20px 18px 26px; max-height:88vh; overflow-y:auto;
+    animation:slideUp .22s ease;
+  }
+  @keyframes slideUp{from{transform:translateY(30px); opacity:0;} to{transform:translateY(0); opacity:1;}}
+  .sheet-handle{width:40px; height:4px; background:var(--line); border-radius:3px; margin:0 auto 16px;}
+  .sheet-title{font-size:17px; font-weight:700; margin-bottom:2px;}
+  .sheet-sub{font-size:12.5px; color:var(--text-dim); margin-bottom:18px;}
+
+  .form-row{margin-bottom:13px;}
+  .form-row label{
+    display:block; font-size:12px; color:var(--text-dim); margin-bottom:6px; font-weight:600;
+    text-transform:uppercase; letter-spacing:0.5px;
+  }
+  .form-row input, .form-row textarea, .form-row select{
+    width:100%; background:var(--asphalt); border:1px solid var(--line); color:var(--text);
+    padding:11px 12px; border-radius:10px; font-size:14.5px; font-family:var(--font);
+  }
+  .form-row textarea{resize:vertical; min-height:64px;}
+  .form-row input:focus, .form-row textarea:focus, .form-row select:focus{
+    outline:none; border-color:var(--amber);
+  }
+  .row-2{display:flex; gap:10px;}
+  .row-2 .form-row{flex:1;}
+
+  .submit-btn{
+    width:100%; background:var(--amber); color:#1a1200; border:none;
+    padding:14px; border-radius:12px; font-size:15px; font-weight:700; margin-top:6px; cursor:pointer;
+  }
+  .cancel-btn{
+    width:100%; background:transparent; color:var(--text-dim); border:none;
+    padding:10px; font-size:13.5px; margin-top:6px; cursor:pointer;
+  }
+
+  .toast{
+    position:fixed; top:16px; left:50%; transform:translateX(-50%) translateY(-60px);
+    background:var(--green); color:#08160f; padding:11px 18px; border-radius:10px;
+    font-size:13.5px; font-weight:700; z-index:100; transition:transform .25s ease;
+    max-width:90%; text-align:center;
+  }
+  .toast.show{transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">
+      <span class="brand-mark">ПРОКАТ</span>
+      <span class="brand-sub">аренда авто без посредников</span>
+    </div>
+    <div class="tabs">
+      <div class="tab active" data-tab="offers">🚗 Сдают авто</div>
+      <div class="tab" data-tab="requests">🔑 Ищут авто</div>
+    </div>
+  </header>
+
+  <main>
+    <div class="section-label">
+      <span id="section-title">Предложения от владельцев</span>
+      <span class="count-pill" id="count-pill">0</span>
+    </div>
+    <div id="list"></div>
+  </main>
+
+  <div class="fab">
+    <button class="fab-btn" id="fab-btn">＋ Разместить объявление</button>
+  </div>
+</div>
+
+<!-- MODAL: choose type -->
+<div class="overlay" id="overlay-choice">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">Что хотите разместить?</div>
+    <div class="sheet-sub">Выберите тип объявления</div>
+    <button class="submit-btn" id="choose-offer" style="margin-bottom:10px;">🚗 Я сдаю авто в аренду</button>
+    <button class="submit-btn" id="choose-request" style="background:var(--green); color:#08160f;">🔑 Я ищу авто в аренду</button>
+    <button class="cancel-btn" id="cancel-choice">Отмена</button>
+  </div>
+</div>
+
+<!-- MODAL: offer form -->
+<div class="overlay" id="overlay-offer">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">Сдаю авто в аренду</div>
+    <div class="sheet-sub">Заполните данные — объявление увидят все пользователи</div>
+    <div class="row-2">
+      <div class="form-row">
+        <label>Марка</label>
+        <input type="text" id="o-brand" placeholder="Toyota">
+      </div>
+      <div class="form-row">
+        <label>Модель</label>
+        <input type="text" id="o-model" placeholder="Camry">
+      </div>
+    </div>
+    <div class="row-2">
+      <div class="form-row">
+        <label>Год</label>
+        <input type="number" id="o-year" placeholder="2020">
+      </div>
+      <div class="form-row">
+        <label>Цена / сутки</label>
+        <input type="text" id="o-price" placeholder="3000 ₽">
+      </div>
+    </div>
+    <div class="form-row">
+      <label>Город</label>
+      <input type="text" id="o-city" placeholder="Москва">
+    </div>
+    <div class="form-row">
+      <label>Ваши условия аренды</label>
+      <textarea id="o-conditions" placeholder="Например: депозит 10000₽, только для водителей от 23 лет, без выезда за город, полный бак при возврате..."></textarea>
+    </div>
+    <div class="form-row">
+      <label>Контакт для связи</label>
+      <input type="text" id="o-contact" placeholder="@username или телефон">
+    </div>
+    <button class="submit-btn" id="submit-offer">Опубликовать</button>
+    <button class="cancel-btn" id="cancel-offer">Отмена</button>
+  </div>
+</div>
+
+<!-- MODAL: request form -->
+<div class="overlay" id="overlay-request">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">Ищу авто в аренду</div>
+    <div class="sheet-sub">Опишите какой автомобиль и на каких условиях хотите взять</div>
+    <div class="form-row">
+      <label>Какое авто нужно</label>
+      <input type="text" id="r-car" placeholder="Например: седан эконом-класса или конкретная марка">
+    </div>
+    <div class="row-2">
+      <div class="form-row">
+        <label>Бюджет / сутки</label>
+        <input type="text" id="r-budget" placeholder="до 2500 ₽">
+      </div>
+      <div class="form-row">
+        <label>Срок аренды</label>
+        <input type="text" id="r-period" placeholder="на 5 дней">
+      </div>
+    </div>
+    <div class="form-row">
+      <label>Город</label>
+      <input type="text" id="r-city" placeholder="Москва">
+    </div>
+    <div class="form-row">
+      <label>Ваши условия / пожелания</label>
+      <textarea id="r-conditions" placeholder="Например: нужен трансфер по городу, готов оставить залог, есть права категории B стаж 3 года..."></textarea>
+    </div>
+    <div class="form-row">
+      <label>Контакт для связи</label>
+      <input type="text" id="r-contact" placeholder="@username или телефон">
+    </div>
+    <button class="submit-btn" id="submit-request" style="background:var(--green); color:#08160f;">Опубликовать</button>
+    <button class="cancel-btn" id="cancel-request">Отмена</button>
+  </div>
+</div>
+
+<div class="toast" id="toast">Готово</div>
+
+<script>
+(function(){
+  // Telegram WebApp integration (graceful no-op outside Telegram)
+  const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+  if (tg) { tg.ready(); tg.expand(); }
+
+  let currentTab = 'offers';
+  let offers = [];
+  let requests = [];
+
+  const listEl = document.getElementById('list');
+  const sectionTitle = document.getElementById('section-title');
+  const countPill = document.getElementById('count-pill');
+  const toast = document.getElementById('toast');
+
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(()=> toast.classList.remove('show'), 1800);
+  }
+
+  function openModal(id){ document.getElementById(id).classList.add('open'); }
+  function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+
+  // ---- Storage ----
+  async function loadData(){
+    try{
+      const o = await window.storage.get('car_offers', true);
+      offers = o ? JSON.parse(o.value) : [];
+    }catch(e){ offers = []; }
+    try{
+      const r = await window.storage.get('car_requests', true);
+      requests = r ? JSON.parse(r.value) : [];
+    }catch(e){ requests = []; }
+    render();
+  }
+
+  async function saveOffers(){
+    try{ await window.storage.set('car_offers', JSON.stringify(offers), true); }
+    catch(e){ console.error('save offers failed', e); }
+  }
+  async function saveRequests(){
+    try{ await window.storage.set('car_requests', JSON.stringify(requests), true); }
+    catch(e){ console.error('save requests failed', e); }
+  }
+
+  function esc(str){
+    const d = document.createElement('div');
+    d.textContent = str || '';
+    return d.innerHTML;
+  }
+
+  function render(){
+    if(currentTab === 'offers'){
+      sectionTitle.textContent = 'Предложения от владельцев';
+      countPill.textContent = offers.length;
+      if(offers.length === 0){
+        listEl.innerHTML = `<div class="empty">
+          <div class="empty-emoji">🚗</div>
+          <div class="empty-title">Пока нет объявлений</div>
+          <div class="empty-sub">Станьте первым, кто сдаст авто в аренду</div>
+        </div>`;
+        return;
+      }
+      listEl.innerHTML = offers.slice().reverse().map(o => `
+        <div class="card offer">
+          <div class="card-top">
+            <div>
+              <p class="car-title">${esc(o.brand)} ${esc(o.model)} ${o.year ? '· '+esc(o.year) : ''}</p>
+              <div class="car-meta"><span>📍 ${esc(o.city||'город не указан')}</span></div>
+            </div>
+            <div class="plate">${esc(o.price || '—')}</div>
+          </div>
+          ${o.conditions ? `<div class="card-conditions">${esc(o.conditions)}</div>` : ''}
+          <div class="card-footer">
+            <span class="contact-tag">от владельца</span>
+            <button class="contact-btn" onclick="alert('Контакт: ${esc(o.contact||'не указан')}')">Связаться</button>
+          </div>
+        </div>
+      `).join('');
+    } else {
+      sectionTitle.textContent = 'Ищут авто в аренду';
+      countPill.textContent = requests.length;
+      if(requests.length === 0){
+        listEl.innerHTML = `<div class="empty">
+          <div class="empty-emoji">🔑</div>
+          <div class="empty-title">Пока нет запросов</div>
+          <div class="empty-sub">Разместите условия, на которых хотите взять авто</div>
+        </div>`;
+        return;
+      }
+      listEl.innerHTML = requests.slice().reverse().map(r => `
+        <div class="card request">
+          <div class="card-top">
+            <div>
+              <p class="car-title">${esc(r.car)}</p>
+              <div class="car-meta"><span>📍 ${esc(r.city||'город не указан')}</span> ${r.period ? '<span>· '+esc(r.period)+'</span>' : ''}</div>
+            </div>
+            <div class="plate">${esc(r.budget || '—')}</div>
+          </div>
+          ${r.conditions ? `<div class="card-conditions">${esc(r.conditions)}</div>` : ''}
+          <div class="card-footer">
+            <span class="contact-tag">от арендатора</span>
+            <button class="contact-btn" onclick="alert('Контакт: ${esc(r.contact||'не указан')}')">Связаться</button>
+          </div>
+        </div>
+      `).join('');
+    }
+  }
+
+  // ---- Tabs ----
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      currentTab = tab.dataset.tab;
+      render();
+    });
+  });
+
+  // ---- FAB & choice modal ----
+  document.getElementById('fab-btn').addEventListener('click', () => openModal('overlay-choice'));
+  document.getElementById('cancel-choice').addEventListener('click', () => closeModal('overlay-choice'));
+  document.getElementById('overlay-choice').addEventListener('click', e => { if(e.target.id==='overlay-choice') closeModal('overlay-choice'); });
+
+  document.getElementById('choose-offer').addEventListener('click', () => {
+    closeModal('overlay-choice');
+    openModal('overlay-offer');
+  });
+  document.getElementById('choose-request').addEventListener('click', () => {
+    closeModal('overlay-choice');
+    openModal('overlay-request');
+  });
+
+  // ---- Offer form ----
+  document.getElementById('cancel-offer').addEventListener('click', () => closeModal('overlay-offer'));
+  document.getElementById('overlay-offer').addEventListener('click', e => { if(e.target.id==='overlay-offer') closeModal('overlay-offer'); });
+  document.getElementById('submit-offer').addEventListener('click', async () => {
+    const brand = document.getElementById('o-brand').value.trim();
+    const model = document.getElementById('o-model').value.trim();
+    if(!brand){ showToast('Укажите марку авто'); return; }
+    const entry = {
+      id: Date.now(),
+      brand, model,
+      year: document.getElementById('o-year').value.trim(),
+      price: document.getElementById('o-price').value.trim(),
+      city: document.getElementById('o-city').value.trim(),
+      conditions: document.getElementById('o-conditions').value.trim(),
+      contact: document.getElementById('o-contact').value.trim()
+    };
+    offers.push(entry);
+    await saveOffers();
+    closeModal('overlay-offer');
+    ['o-brand','o-model','o-year','o-price','o-city','o-conditions','o-contact'].forEach(id => document.getElementById(id).value = '');
+    currentTab = 'offers';
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab==='offers'));
+    render();
+    showToast('Объявление опубликовано ✓');
+  });
+
+  // ---- Request form ----
+  document.getElementById('cancel-request').addEventListener('click', () => closeModal('overlay-request'));
+  document.getElementById('overlay-request').addEventListener('click', e => { if(e.target.id==='overlay-request') closeModal('overlay-request'); });
+  document.getElementById('submit-request').addEventListener('click', async () => {
+    const car = document.getElementById('r-car').value.trim();
+    if(!car){ showToast('Опишите какое авто нужно'); return; }
+    const entry = {
+      id: Date.now(),
+      car,
+      budget: document.getElementById('r-budget').value.trim(),
+      period: document.getElementById('r-period').value.trim(),
+      city: document.getElementById('r-city').value.trim(),
+      conditions: document.getElementById('r-conditions').value.trim(),
+      contact: document.getElementById('r-contact').value.trim()
+    };
+    requests.push(entry);
+    await saveRequests();
+    closeModal('overlay-request');
+    ['r-car','r-budget','r-period','r-city','r-conditions','r-contact'].forEach(id => document.getElementById(id).value = '');
+    currentTab = 'requests';
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab==='requests'));
+    render();
+    showToast('Запрос опубликован ✓');
+  });
+
+  loadData();
+})();
+</script>
+</body>
+</html>
